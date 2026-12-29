@@ -19,41 +19,42 @@ async function upsertDemoUser(name: string, email: string, teamId: InstanceType<
 export async function seed() {
   await connectDatabase();
   try {
-    const octocats = await Team.findOneAndUpdate(
-      { name: 'Octocats' },
-      { $set: { name: 'Octocats', mascot: 'Mona' } },
+    const upsertDemoTeam = (name: string, mascot: string) => Team.findOneAndUpdate(
+      { name },
+      { $set: { name, mascot } },
       { upsert: true, new: true, setDefaultsOnInsert: true },
     );
-    const robocats = await Team.findOneAndUpdate(
-      { name: 'Robocats' },
-      { $set: { name: 'Robocats', mascot: 'Hubot' } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
-    );
+    const [octocats, robocats, fitFoxes] = await Promise.all([
+      upsertDemoTeam('Octocats', 'Mona'),
+      upsertDemoTeam('Robocats', 'Hubot'),
+      upsertDemoTeam('FitFoxes', 'Vulpix'),
+    ]);
+    await upsertDemoTeam('ByteBrawlers', 'Octo');
     const mona = await upsertDemoUser('Mona', 'mona@example.com', octocats._id, 'endurance');
     const hubot = await upsertDemoUser('Hubot', 'hubot@example.com', robocats._id, 'strength');
+    const ada = await upsertDemoUser('Ada', 'ada@example.com', fitFoxes._id, 'mobility');
 
-    const monaRunAt = new Date('2026-01-10T12:00:00.000Z');
-    const hubotCycleAt = new Date('2026-01-11T12:00:00.000Z');
-    await Activity.updateOne(
-      { user: mona._id, team: octocats._id, type: 'run', occurredAt: monaRunAt },
-      { $set: { user: mona._id, team: octocats._id, type: 'run', minutes: 40, points: 40, occurredAt: monaRunAt } },
+    const demoActivities = [
+      { user: mona._id, team: octocats._id, type: 'run', minutes: 40, points: 40, occurredAt: new Date('2026-01-10T12:00:00.000Z') },
+      { user: hubot._id, team: robocats._id, type: 'cycle', minutes: 25, points: 25, occurredAt: new Date('2026-01-11T12:00:00.000Z') },
+      { user: ada._id, team: fitFoxes._id, type: 'walk', minutes: 20, points: 20, occurredAt: new Date('2026-01-12T12:00:00.000Z') },
+    ];
+    await Promise.all(demoActivities.map((activity) => Activity.updateOne(
+      { user: activity.user, team: activity.team, type: activity.type, occurredAt: activity.occurredAt },
+      { $set: activity },
       { upsert: true },
-    );
-    await Activity.updateOne(
-      { user: hubot._id, team: robocats._id, type: 'cycle', occurredAt: hubotCycleAt },
-      { $set: { user: hubot._id, team: robocats._id, type: 'cycle', minutes: 25, points: 25, occurredAt: hubotCycleAt } },
+    )));
+
+    const demoWorkouts = [
+      { title: 'Intervals', focus: 'endurance', minutes: 30, difficulty: 'moderate' },
+      { title: 'Strength Circuit', focus: 'strength', minutes: 30, difficulty: 'moderate' },
+      { title: 'Mobility Flow', focus: 'mobility', minutes: 20, difficulty: 'easy' },
+    ];
+    await Promise.all(demoWorkouts.map((workout) => Workout.updateOne(
+      { title: workout.title },
+      { $set: workout },
       { upsert: true },
-    );
-    await Workout.updateOne(
-      { title: 'Intervals' },
-      { $set: { title: 'Intervals', focus: 'endurance', minutes: 30, difficulty: 'moderate' } },
-      { upsert: true },
-    );
-    await Workout.updateOne(
-      { title: 'Strength Circuit' },
-      { $set: { title: 'Strength Circuit', focus: 'strength', minutes: 30, difficulty: 'moderate' } },
-      { upsert: true },
-    );
+    )));
   } finally {
     await disconnectDatabase();
   }
