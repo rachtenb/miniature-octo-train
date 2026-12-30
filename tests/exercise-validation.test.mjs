@@ -37,6 +37,12 @@ test('exercise metadata passes structural and safety validation', () => {
   assert.doesNotThrow(() => validateExercise(repositoryRoot));
 });
 
+test('workflow chaining accepts a workflow file path', () => {
+  const root = copyMetadata();
+  fs.appendFileSync(path.join(root, 'README.md'), '\nhttps://github.com/new?template_owner=skills&template_name=build-applications-w-copilot-agent-mode\n## Welcome\nHaving trouble? 🤷\n.github/images/octofit-tracker.png\n');
+  assert.doesNotThrow(() => validateExercise(root));
+});
+
 test('starter scaffold does not pass learner grading before implementation', () => {
   for (const name of ['step1-architecture', 'step2-data', 'step3-api', 'step4-frontend']) {
     assert.throws(() => checks[name](repositoryRoot));
