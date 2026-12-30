@@ -214,7 +214,9 @@ export function validateExercise(root = process.cwd()) {
       }
       for (const file of workflowFiles) {
         const text = readText(root, file);
-        for (const match of text.matchAll(/gh workflow enable "([^"]+)"/g)) assertValid(names.has(match[1]), `${file} enables missing workflow ${match[1]}`);
+        for (const match of text.matchAll(/gh workflow enable "([^"]+)"/g)) {
+          assertValid(names.has(match[1]) || workflowFiles.includes(match[1]), `${file} enables missing workflow ${match[1]}`);
+        }
       }
       const final = readText(root, '.github/workflows/5-last-step.yml');
       assertValid(/REVIEW_FILE/.test(final) && !/gh workflow enable/.test(final), 'Final workflow must post review and not enable another step');
